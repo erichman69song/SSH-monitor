@@ -1,0 +1,15 @@
+# Linux auditd rules for SSH Monitor
+# Install: sudo cp ssh_monitor.audit.rules /etc/audit/rules.d/ && augenrules --load
+
+# Monitor SSH daemon execution
+-w /usr/sbin/sshd -p x -k sshd_exec
+
+# Track SSH authentication events
+-a always,exit -F arch=b64 -S accept -F key=ssh_connection
+-a always,exit -F arch=b64 -S connect -F a2=6 -F key=ssh_connection
+
+# Monitor user authentication (password, pubkey, etc.)
+-w /usr/sbin/sshd -p warx -k sshd_auth
+
+# Monitor privilege escalation via SSH
+-a always,exit -F arch=b64 -F euid=0 -F success=1 -k ssh_root_session

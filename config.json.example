@@ -1,0 +1,45 @@
+{
+  "webhook": {
+    "url": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=6472236f-6a5e-4522-b941-070b1935c96d",
+    "method": "POST",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "timeout": 10,
+    "retry": 3,
+    "retry_delay": 2
+  },
+  "monitor": {
+    "method": "auto",
+    "auth_log": "/var/log/auth.log",
+    "secure_log": "/var/log/secure",
+    "session_dir": "/var/log/ssh_monitor/sessions",
+    "max_session_age_hours": 72,
+    "pid_file": "/var/run/ssh_monitor.pid",
+    "log_file": "/var/log/ssh_monitor/monitor.log",
+    "log_max_bytes": 10485760,
+    "log_backup_count": 5
+  },
+  "alert": {
+    "on_connection": true,
+    "on_login_success": true,
+    "on_login_failure": true,
+    "on_root_login": true,
+    "on_command": false
+  },
+  "record": {
+    "enabled": true,
+    "record_commands": true,
+    "record_output": false,
+    "keystroke_log": true
+  },
+  "filter": {
+    "ignored_users": ["root"],
+    "ignored_ips": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
+    "min_auth_failures_for_alert": 1
+  },
+  "geoip": {
+    "enabled": false,
+    "db_path": "/opt/geoip/GeoLite2-City.mmdb"
+  }
+}

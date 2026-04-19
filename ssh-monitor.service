@@ -1,0 +1,37 @@
+# Linux auditd rules for SSH Monitor
+# Install: sudo cp ssh_monitor.audit.rules /etc/audit/rules.d/ && augenrules --load
+
+[Unit]
+Description=SSH Security Monitor — detects SSH events, alerts via WeChat Work webhook, records sessions
+After=network.target auditd.service
+Wants=auditd.service
+
+[Service]
+Type=simple
+ExecStartPre=/bin/mkdir -p /var/log/ssh_monitor/sessions
+ExecStart=/usr/bin/python3 /opt/ssh_monitor/ssh_monitor.py \
+    --config /etc/ssh_monitor/config.json \
+    --method auto
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+User=root
+Group=root
+
+# Webhook URL (企业微信)
+Environment=SSH_MONITOR_WEBHOOK_URL=https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=6472236f-6a5e-4522-b941-070b1935c96d
+Environment=SSH_MONITOR_LOG_FILE=/var/log/ssh_monitor/monitor.log
+Environment=SSH_MONITOR_SESSION_DIR=/var/log/ssh_monitor/sessions
+Environment=PYTHONUNBUFFERED=1
+
+# Hardening
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/var/log/ssh_monitor
+
+[Install]
+WantedBy=multi-user.target

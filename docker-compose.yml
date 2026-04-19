@@ -1,0 +1,76 @@
+version: "3.8"
+
+# Docker Compose for SSH Security Monitor
+# Usage:
+#   cp .env.example .env
+#   # edit .env with your WEBHOOK_URL and AWS region
+#   docker compose -f docker-compose.yml up -d
+#
+# For privileged mode (required for auditd):
+#   docker compose -f docker-compose.yml up -d --privileged
+
+services:
+  ssh-monitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ssh-monitor
+    image: ssh-monitor:latest
+    restart: unless-stopped
+
+    # Privileged + host PID namespace are required for:
+    #   - Reading /var/log/auth.log
+    #   - Accessing auditd socket
+    #   - PTY/command capture
+    privileged: true
+    pid: host
+
+    environment:
+      - SSH_MONITOR_WEBHOOK_URL=${WEBHOOK_URL:?WEBHOOK_URL is required}
+      - SSH_MONITOR_LOG_FILE=/var/log/ssh_monitor/monitor.log
+      - SSH_MONITOR_SESSION_DIR=/var/log/ssh_monitor/sessions
+      - SSH_MONITOR_AUTH_LOG=/var/log/auth.log
+      - PYTHONUNBUFFERED=1
+      - TZ=Asia/Shanghai
+
+    volumes:
+      # Mount host log directories read-only
+      - /var/log:/var/log:ro
+      - /var/run:/var/run:ro
+      # Session recordings
+      - ssh-monitor-sessions:/var/log/ssh_monitor/sessions
+      # Audit log
+      - audit-log:/var/log/audit:ro
+
+    cap_add:
+      - AUDIT_CONTROL
+      - AUDIT_READ
+      - SYS_ADMIN
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import os; exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+        reservations:
+          cpus: "0.1"
+          memory: 64M
+
+volumes:
+  ssh-monitor-sessions:
+    driver: local
+  audit-log:
+    driver: local

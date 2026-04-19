@@ -1,0 +1,89 @@
+{
+  "family": "ssh-monitor",
+  "networkMode": "host",
+  "requiresCompatibilities": ["EC2"],
+  "cpu": "256",
+  "memory": "128",
+  "containerDefinitions": [
+    {
+      "name": "ssh-monitor",
+      "image": "${ECR_REGISTRY}/ssh-monitor:latest",
+      "essential": true,
+      "privileged": true,
+      "user": "root",
+      "environment": [
+        {
+          "name": "SSH_MONITOR_WEBHOOK_URL",
+          "value": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=6472236f-6a5e-4522-b941-070b1935c96d"
+        },
+        {
+          "name": "SSH_MONITOR_LOG_FILE",
+          "value": "/var/log/ssh_monitor/monitor.log"
+        },
+        {
+          "name": "SSH_MONITOR_SESSION_DIR",
+          "value": "/var/log/ssh_monitor/sessions"
+        },
+        {
+          "name": "PYTHONUNBUFFERED",
+          "value": "1"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/ssh-monitor",
+          "awslogs-region": "${AWS_REGION}",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "mountPoints": [
+        {
+          "sourceVolume": "ssh-logs",
+          "containerPath": "/var/log",
+          "readOnly": true
+        },
+        {
+          "sourceVolume": "audit-log",
+          "containerPath": "/var/log/audit",
+          "readOnly": true
+        },
+        {
+          "sourceVolume": "ssh-monitor-sessions",
+          "containerPath": "/var/log/ssh_monitor/sessions",
+          "readOnly": false
+        }
+      ],
+      "linuxParameters": {
+        "initProcessEnabled": true,
+        "capabilities": {
+          "add": [
+            "AUDIT_CONTROL",
+            "AUDIT_READ",
+            "SYS_ADMIN"
+          ]
+        }
+      }
+    }
+  ],
+  "volumes": [
+    {
+      "name": "ssh-logs",
+      "host": {
+        "sourcePath": "/var/log"
+      }
+    },
+    {
+      "name": "audit-log",
+      "host": {
+        "sourcePath": "/var/log/audit"
+      }
+    },
+    {
+      "name": "ssh-monitor-sessions",
+      "host": {
+        "sourcePath": "/var/log/ssh_monitor"
+      }
+    }
+  ]
+}
